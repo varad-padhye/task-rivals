@@ -1,4 +1,4 @@
-# Senior's Brain: a voice agent that interviews seniors so juniors don't start from zero
+# AI Interview Assistant: a voice agent that interviews seniors so juniors don't start from zero
 
 **Assumption:** "interview idea" means the agent interviews a senior about a course or internship. It is not a mock job interview, which is already crowded.
 
@@ -38,7 +38,7 @@
 
 ## Build order
 1. **Voice check:** confirm the key from `policy-assistance-rag/.env` works with the Live API and hold a short mixed-language call. If this fails, stop and choose another voice provider.
-2. **Core:** in a new `seniors-brain` folder, build `server.py`, `index.html` and JSON file storage. No database or frontend framework.
+2. **Core:** in a new `ai-interview-assistant` folder, build `server.py`, `index.html` and JSON file storage. No database or frontend framework.
 3. **Guide:** add extraction, the quote check, senior review and the junior's page.
 4. **Checks:** test quote matching, approval gating and invalid links, then run one full call.
 5. **Real use:** put it online over HTTPS, since phone mics need it. I'll ask before deploying.
