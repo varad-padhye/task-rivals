@@ -1,54 +1,50 @@
-# AI Interview Assistant: a voice agent that interviews seniors so juniors don't start from zero
+# Task Rivals: plan
 
-**Assumption:** "interview idea" means the agent interviews a senior about a course or internship. It is not a mock job interview, which is already crowded.
+**Use case:** two friends want to finish their study and project tasks. Each tells the agent their tasks and deadlines by voice. The agent checks the work with a spoken question and keeps score.
 
-**Use case:** a junior enters a course and up to 3 real questions. A senior opens a link and talks for 6-8 minutes in English, Hindi or a mix. The junior gets a one-page guide backed by the senior's own words.
+**What makes it different:** friend leaderboards (DuoDo), accountability calls (CoachCall, Commitify) and photo proof (Buddy Bits) already exist. Neuri, a hackathon prototype, combines voice with an optional leaderboard. In one search per piece, we found no app where a voice agent acts as referee: challenging promises and checking work by asking about it.
 
-**What makes it different:** AI expert interviews already exist: a research system called ASK, and getAbstract's product for departing employees. In two quick searches I found no student version. Our twist is that juniors' questions drive the call, and the second senior is asked about the first one's claims: "Another senior said skip the tutorials. Do you agree?"
+## First version
+One phone-friendly web page:
+1. **Join:** one friend creates a room and shares its link; the other joins with a name.
+2. **Add a task by voice:** the agent gets a clear task, an amount and a deadline, then reads them back. Nothing is saved until the user confirms.
+3. **Challenge the promise:** it pushes back once if a goal is vague or beyond what the user's history suggests. The user decides.
+4. **Finish a task:** the user says "done" and the agent asks one short question about the work, with one retry. Tasks that can't be checked by a question, such as going to the gym, wait for the friend to confirm.
+5. **Scoreboard:** updates for both friends as tasks are finished.
+6. **Send a challenge:** "Tell Rohan I'll finish before him." Rohan hears it when he next opens the page.
 
-## 1. Live conversation
-- **Problem:** seniors won't write a guide, and a laggy bot makes them hang up.
-- **Solution:** one phone-friendly web page streams the mic to `gemini-live-1` and plays its voice back. A small FastAPI server creates short-lived tokens with the interviewer prompt locked in. When the senior interrupts, playback stops at once.
-- **Why it works:** one model handles speech in and out, and the API key stays on the server. The risk is mixed Hindi-English accuracy, so it is tested first.
+## Scoring
+- The agent suggests an effort of 1, 2 or 3 when the task is added; the user can dispute it, and the friend can see it on shared tasks.
+- On time and accepted: effort x 10 points. Late and accepted: effort x 5. Missed: 0.
+- The score is computed in code from saved tasks, never by the model.
 
-## 2. Follow-ups that get past generic advice
-- **Problem:** "Start early, do the assignments" is useless to a junior.
-- **Solution:** the prompt allows one short question at a time. A vague answer gets a follow-up asking for a week, number, example or mistake. The junior's questions come first, with at most 2 follow-ups per topic.
-- **Why it works:** it targets the exact details people leave out, and the limit stops it feeling like an interrogation. This part needs the most tuning.
+These numbers are a starting guess, to be adjusted after real use.
 
-## 3. Seniors who disagree
-- **Problem:** one senior's opinion can look like fact.
-- **Solution:** the next interview on the same course receives up to 3 earlier claims, without names, and asks about them after the senior has given their own view. The guide shows "Seniors agree" and "Seniors disagree".
-- **Why it works:** asking second avoids steering the answer. With one interview, the guide clearly says "based on 1 senior".
+## How it is built
+- **Voice:** the browser streams audio to the Gemini Live API. The server issues short-lived tokens, so the API key never reaches the browser.
+- **Actions:** the model calls a few functions (add task, finish task, list tasks, send challenge). The server validates every call and works out deadlines and points itself.
+- **Server and storage:** FastAPI and SQLite, because two people write at the same time.
+- **Page:** plain HTML and JavaScript, no framework.
 
-## 4. A guide that doesn't invent things
-- **Problem:** an AI summary can add advice nobody gave.
-- **Solution:** after the call, a second Gemini request returns structured tips, each with a supporting quote. Code drops any tip whose quote isn't in the senior's transcript. Unanswered questions are listed as "Still unknown".
-- **Why it works:** every tip traces back to something transcribed. It can't catch a transcription error or a quote that weakly supports its tip, so the senior reviews it next.
+## Privacy and failures
+- Tasks are private unless the user shares them. The friend sees private tasks only as points.
+- Room links contain a random code, and each player has their own secret token, so one friend can't act as the other.
+- Audio is not saved. The page says that audio goes to Google.
+- If the mic or voice service fails, tasks can still be added and finished by typing.
 
-## 5. Senior approval and privacy
-- **Problem:** a senior may criticise a professor or share confidential internship details.
-- **Solution:** a consent screen explains that audio goes to Google, whose free tier uses content to improve its products. The agent avoids names and confidential details. The senior can edit or delete tips, and nothing reaches the junior until they press Approve. Audio is not saved; the transcript is deleted on approval.
-- **Why it works:** a person makes the final call, not the model.
-
-## 6. Failures and limits
-- **Problem:** calls drop, mics get blocked, and the free tier lists 20 requests a day.
-- **Solution:** the transcript is saved in the browser during the call, so a dropped call can still become a guide. Calls end at 8 minutes, under the 15-minute audio limit. Mic and quota errors get clear messages. Links contain a random code.
-- **Why it works:** the likely failures lose little or no work, and strangers can't easily use up the quota.
+## Risks to test early
+- Hindi-English speech, especially names, numbers and times.
+- Whether the spoken check is fair: it should catch bluffing without failing honest work. It is a light check, not proof.
+- Free-tier limits with two people using it daily.
 
 ## Build order
-1. **Voice check:** confirm the key from `policy-assistance-rag/.env` works with the Live API and hold a short mixed-language call. If this fails, stop and choose another voice provider.
-2. **Core:** in a new `ai-interview-assistant` folder, build `server.py`, `index.html` and JSON file storage. No database or frontend framework.
-3. **Guide:** add extraction, the quote check, senior review and the junior's page.
-4. **Checks:** test quote matching, approval gating and invalid links, then run one full call.
-5. **Real use:** put it online over HTTPS, since phone mics need it. I'll ask before deploying.
-6. **Submission:** write the README and explainer, including what broke.
+1. **Voice check:** confirm the Gemini key works with the Live API and hold a short mixed-language call. If this fails, choose another voice provider first.
+2. **Core:** rooms, tasks, scoring and scoreboard, with tests for scoring, deadlines and private tasks.
+3. **Voice actions:** add and finish tasks by speaking, including the promise challenge and spoken check.
+4. **Rivalry:** challenges between friends.
+5. **Real use:** put it online over HTTPS, after approval, and use it with a friend for three days.
+6. **Submission:** README, explainer and what broke.
 
-## What only you can do
-- Choose one real course or internship and get 3 questions from an actual junior.
-- Get at least one senior to do the call, ideally two so the disagreement feature is real.
-- Ask the junior: "What will you do differently after reading this?" Their answer is your best evidence.
+**Left out for now:** phone calls, push notifications, photo proof, money stakes, groups larger than two, accounts and a mobile app.
 
-**Left out:** accounts, search, ratings, phone calls, saved audio and a multi-course library.
-
-**Done when:** a senior finishes a call without your help, approves the guide, and a junior learns something specific from it.
+**Done when:** two friends use it for three days, and each adds and finishes tasks by voice without help.

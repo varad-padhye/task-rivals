@@ -1,5 +1,5 @@
-# AI Interview Assistant
+# Task Rivals
 
-A voice agent that interviews a senior about a course or internship and turns the call into a one-page guide for juniors, backed by the senior's own words.
+A voice agent that referees goals between friends. Say what you'll finish and by when; it challenges unrealistic promises, asks a quick question about the work before accepting "done", and keeps a live scoreboard.
 
 Status: planning. See [PLAN.md](PLAN.md).
