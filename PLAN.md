@@ -38,7 +38,7 @@ These numbers are a starting guess, to be adjusted after real use.
 - Free-tier limits with two people using it daily.
 
 ## Build order
-1. **Voice check:** confirm the Gemini key works with the Live API and hold a short mixed-language call. If this fails, choose another voice provider first.
+1. **Voice check:** confirm the Gemini key works with the Live API and hold a short mixed-language call. If this fails, choose another voice provider first. *Automated checks passed on 25 Dec 2026 with recorded computer voices; a real-voice call is still to do.*
 2. **Core:** rooms, tasks, scoring and scoreboard, with tests for scoring, deadlines and private tasks.
 3. **Voice actions:** add and finish tasks by speaking, including the promise challenge and spoken check.
 4. **Rivalry:** challenges between friends.

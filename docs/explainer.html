@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Rivals explained</title>
+<meta name="claude:search" content="Project explainer for Task Rivals, a voice agent that referees goals between friends. Shows how a spoken task becomes a saved one, what each file does, why each choice was made over the common one, test results and next steps. Aluminium and black page with orange markers.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0b0b0c,#f0f0f1);--soft:light-dark(#4c4f55,#b0b3b9);--line:light-dark(#b9bcc2,#3b3e44);--hot:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,4vw,60px) max(5vw,16px);border-bottom:1px solid var(--line)}
+section>*,header>*{max-width:1180px;margin-inline:auto}
+h1,h2{font-weight:500;line-height:1.05;letter-spacing:-.02em;margin-block:0 16px}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(25px,3.6vw,34px)}h3{font-weight:600;font-size:17px;margin:0 0 4px}
+p{margin-block:0 12px}header p,section>p{color:var(--soft)}
+header p>span,section>p>span{display:block;max-width:68ch}
+ol.scale{list-style:none;padding:0;margin-top:36px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:3px solid var(--ink)}
+.scale li{padding:16px 14px 0 0;position:relative;font-size:15px}
+.scale li::before{content:"";position:absolute;top:-3px;left:0;width:3px;height:14px;background:var(--hot)}
+.scale b{display:block;font-weight:600;font-size:17px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:28px}
+.nums b{display:block;font-weight:500;font-size:clamp(34px,6vw,56px);line-height:1.1;letter-spacing:-.03em}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;vertical-align:top;padding:12px 16px 12px 0;border-top:1px solid var(--line)}th{font-weight:600;border:0}
+code{overflow-wrap:anywhere;font-size:.92em}
+@media(max-width:760px){ol.scale{grid-template-columns:1fr;border-top:0;border-left:3px solid var(--ink)}.scale li{padding:0 0 18px 18px}.scale li::before{top:6px;left:-3px;width:14px;height:3px}.two{grid-template-columns:1fr}}
+@media(max-width:600px){.nums{grid-template-columns:1fr;gap:12px}.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-top:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-weight:600}.stack td:nth-child(2)::before{content:"Common way: "}.stack td:nth-child(3)::before{content:"Here: "}}
+</style></head><body>
+<header>
+<h1>A spoken promise becomes a tracked task</h1>
+<p><span>Task Rivals is a voice referee for two friends. You say what you'll finish and by when; later it will check the work and keep score. Today, 25 December 2026, the first step works: adding a task by voice. Tasks are not saved permanently yet.</span></p>
+<ol class="scale">
+<li><b>You press Start</b>The browser asks for the microphone.</li>
+<li><b>Server makes a pass</b>A temporary token, valid for one call.</li>
+<li><b>Browser calls Gemini</b>Sound streams both ways.</li>
+<li><b>You speak</b>"Kal raat 9 baje tak DSA graphs ke 6 questions."</li>
+<li><b>It reads it back</b>You say yes, or correct it.</li>
+<li><b>Task appears</b>The page checks the deadline, then lists it.</li>
+</ol>
+</header>
+<section>
+<h2>It understood all three test phrases</h2>
+<div class="nums"><div><b>3 of 3</b>phrases with the right task, number and deadline</div><div><b>About 1 s</b>from the end of speech to the first reply sound</div><div><b>2.8 s</b>to connect, down from 6.2 s</div></div>
+<div class="two">
+<div><h3>What was tested</h3><p>One Hindi-English, one Hindi and one English phrase, sent to the live service. The Hindi-English one also ran through the real page in Chrome. When the start of a recording was cut off, the agent asked for the missing deadline and refused to save without it.</p></div>
+<div><h3>What this doesn't prove</h3><p>The voices were computer-generated and clear. Real accents, background noise, phone browsers and the daily free limit are untested. A real person needs to try it next.</p></div>
+</div>
+</section>
+<section>
+<h2>What each part does</h2>
+<div class="two">
+<div><h3><code>server.py</code></h3><p>Serves the page and creates the temporary token. It also holds the agent's instructions, today's date and the one action it may take, <code>add_task</code>. These are locked into the token, so the browser can't change them.</p></div>
+<div><h3><code>index.html</code></h3><p>Captures the microphone, plays the replies, stops playback when you interrupt, shows the conversation and lists confirmed tasks. It rejects missing details and past deadlines.</p></div>
+<div><h3><code>check_voice.py</code></h3><p>Creates spoken phrases, sends them to the agent at normal speaking speed, answers "yes" and compares the saved task with the expected one.</p></div>
+<div><h3><code>.env</code> and <code>data/</code></h3><p>The secret Gemini key, and generated test recordings. Neither is uploaded to GitHub.</p></div>
+</div>
+</section>
+<section>
+<h2>One task holds three things</h2>
+<div class="two">
+<div><h3>Title</h3><p>What you'll do, such as "DSA graphs". It names the task on the list and tells the agent what to ask about later.</p></div>
+<div><h3>Amount</h3><p>How much, such as "6 questions". Without it, nobody can say whether the task is finished.</p></div>
+<div><h3>Deadline</h3><p>A full date and time, worked out from words like "kal raat". It will decide whether the task counts as on time or late.</p></div>
+<div><h3>Not stored yet</h3><p>Player, effort, status and privacy arrive with the database in the next step. This section will then cover every table and how they connect.</p></div>
+</div>
+</section>
+<section>
+<h2>Why it was built this way</h2>
+<table class="stack"><thead><tr><th>Choice</th><th>Common way</th><th>This project, and why</th></tr></thead><tbody>
+<tr><td>Conversation</td><td>Three services in a row: speech to text, a chat model, then text to speech.</td><td>One live model, <code>gemini-live-1</code>, does all three. Fewer parts and quick replies, but less control over each stage.</td></tr>
+<tr><td>Connection</td><td>Send all audio through your own server.</td><td>The browser talks to Gemini directly with a temporary token. The key stays private and the server carries no audio.</td></tr>
+<tr><td>Saving a task</td><td>Read the transcript afterwards and guess the task.</td><td>The model calls <code>add_task</code> with fixed fields, only after you confirm. Mistakes get caught in the conversation.</td></tr>
+<tr><td>Page</td><td>A framework such as React.</td><td>Plain HTML and JavaScript. One screen doesn't need a build step.</td></tr>
+<tr><td>Gemini client</td><td>Create one for every request.</td><td>Create one when the server starts. This removed about 3.5 seconds from connecting.</td></tr>
+</tbody></table>
+</section>
+<section>
+<h2>What comes next</h2>
+<div class="two">
+<div><h3>First: a real voice</h3><p>Try a call with your own voice, including names, numbers and an interruption.</p></div>
+<div><h3>Then: the core</h3><p>Rooms for two friends, saved tasks, private tasks, scoring and a live scoreboard, with tests.</p></div>
+<div><h3>After that: the referee</h3><p>Challenge weak promises, ask a question before accepting "done", and carry challenges between friends.</p></div>
+<div><h3>Before going online</h3><p>Anyone who can reach the server can start a call and use the quota. That is fine on one laptop; room codes must protect it first.</p></div>
+</div>
+</section>
+</body></html>

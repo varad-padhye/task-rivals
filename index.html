@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task Rivals: voice check</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1.05rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  button { font: inherit; font-weight: 600; padding: .8rem 1.4rem; border-radius: .6rem; border: 0; background: #1d5fd1; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #tasks li { padding: .6rem 0; }
+  #log p { margin: .5rem 0; }
+</style>
+</head>
+<body>
+<h1>Task Rivals</h1>
+<p>Say what you'll finish and by when, in English, Hindi or a mix. For example: <em>"Kal raat 9 baje tak DSA graphs ke 6 questions."</em></p>
+<p><small>Your voice is sent to Google's Gemini to understand it. This app doesn't save the audio.</small></p>
+<button id="talk">Start talking</button>
+<p id="status" role="status">Not connected.</p>
+<h2>Tasks heard</h2>
+<p><small>This is a voice check: tasks disappear when you close the page.</small></p>
+<ul id="tasks"></ul>
+<h2>Conversation</h2>
+<div id="log"></div>
+
+<script>
+const WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=";
+const WORKLET = `registerProcessor("mic", class extends AudioWorkletProcessor {
+  buf = new Int16Array(2048); n = 0;
+  process([input]) {
+    for (const x of input[0] ?? []) {
+      this.buf[this.n++] = Math.max(-1, Math.min(1, x)) * 32767;
+      if (this.n === this.buf.length) { this.port.postMessage(this.buf.slice()); this.n = 0; }
+    }
+    return true;
+  }
+});`;
+const $ = id => document.getElementById(id);
+let ws, ctx, stream, playAt = 0, playing = new Set(), line;
+
+const setStatus = text => $("status").textContent = text;
+
+function toBase64(int16) {
+  return btoa(String.fromCharCode(...new Uint8Array(int16.buffer)));
+}
+
+function play(base64) {
+  const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+  const pcm = new Int16Array(bytes.buffer);
+  const buffer = ctx.createBuffer(1, pcm.length, 24000);
+  buffer.getChannelData(0).set(Float32Array.from(pcm, v => v / 32768));
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(ctx.destination);
+  playAt = Math.max(playAt, ctx.currentTime);
+  src.start(playAt);
+  playAt += buffer.duration;
+  playing.add(src);
+  src.onended = () => playing.delete(src);
+}
+
+function stopPlayback() {
+  playing.forEach(s => s.stop());
+  playing.clear();
+  playAt = 0;
+}
+
+function addText(who, text) {
+  if (line?.who !== who) {
+    const p = document.createElement("p"), name = document.createElement("strong");
+    name.textContent = who + ": ";
+    p.append(name);
+    $("log").append(p);
+    line = { who, p };
+  }
+  line.p.append(text);
+}
+
+function addTask({ title, amount, deadline }) {
+  const due = new Date(deadline);
+  if (!title || !amount || isNaN(due)) return { error: "Missing or invalid task, amount or deadline." };
+  if (due <= new Date()) return { error: "The deadline is in the past. Ask the user again." };
+  const li = document.createElement("li");
+  li.textContent = `${title} (${amount}), due ${due.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`;
+  $("tasks").append(li);
+  return { result: "saved" };
+}
+
+function onMessage(m) {
+  if (m.setupComplete) {
+    setStatus("Listening. Go ahead and speak.");
+    $("talk").disabled = false;
+    $("talk").textContent = "Stop";
+  }
+  const c = m.serverContent;
+  if (c?.interrupted) stopPlayback();
+  if (c?.inputTranscription?.text) addText("You", c.inputTranscription.text);
+  if (c?.outputTranscription?.text) addText("Agent", c.outputTranscription.text);
+  for (const part of c?.modelTurn?.parts ?? []) if (part.inlineData) play(part.inlineData.data);
+  if (m.toolCall) {
+    ws.send(JSON.stringify({ toolResponse: { functionResponses: m.toolCall.functionCalls.map(f => (
+      { id: f.id, name: f.name, response: f.name === "add_task" ? addTask(f.args) : { error: "Unknown action." } })) } }));
+  }
+}
+
+function stop(message) {
+  if (ws) { ws.onclose = null; ws.close(); }
+  stream?.getTracks().forEach(t => t.stop());
+  playing.clear();
+  ctx?.close();
+  ws = ctx = stream = line = undefined;
+  playAt = 0;
+  $("talk").disabled = false;
+  $("talk").textContent = "Start talking";
+  setStatus(message);
+}
+
+async function start() {
+  $("talk").disabled = true;
+  setStatus("Connecting…");
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    ctx = new AudioContext();
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+    const res = await fetch("/token", { method: "POST" });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.detail || "The server couldn't start a call.");
+
+    ws = new WebSocket(WS_URL + body.token);
+    ws.onopen = () => ws.send(JSON.stringify({ setup: { model: "models/" + body.model } }));
+    ws.onclose = e => stop("Call ended. " + (e.reason || "Press Start to talk again."));
+    let ready = false;
+    ws.binaryType = "arraybuffer";
+    ws.onmessage = e => {
+      const m = JSON.parse(typeof e.data === "string" ? e.data : new TextDecoder().decode(e.data));
+      if (m.setupComplete) ready = true;
+      onMessage(m);
+    };
+    const mic = new AudioWorkletNode(ctx, "mic");
+    mic.port.onmessage = e => {
+      if (ready && ws?.readyState === WebSocket.OPEN)
+        ws.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64(e.data), mimeType: `audio/pcm;rate=${ctx.sampleRate}` } } }));
+    };
+    ctx.createMediaStreamSource(stream).connect(mic);
+  } catch (e) {
+    stop(e.name === "NotAllowedError" ? "Microphone blocked. Allow it in the browser's address bar, then try again."
+      : e.name === "NotFoundError" ? "No microphone found. Connect one and try again."
+      : e.message);
+  }
+}
+
+$("talk").onclick = () => ws ? stop("Call ended.") : start();
+</script>
+</body>
+</html>
