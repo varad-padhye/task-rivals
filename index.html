@@ -3,27 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Task Rivals: voice check</title>
+<meta name="referrer" content="no-referrer">
+<title>Task Rivals</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 1.05rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: 0 auto; padding: 1.5rem 1rem; }
-  button { font: inherit; font-weight: 600; padding: .8rem 1.4rem; border-radius: .6rem; border: 0; background: #1d5fd1; color: #fff; cursor: pointer; }
+  :root { color-scheme: light dark; --bg: light-dark(#fff, #101114); --ink: light-dark(#14151a, #f1f1f3); --soft: light-dark(#5a5d66, #a9acb5);
+    --line: light-dark(#dcdde2, #2d2f36); --me: light-dark(#1d4ed8, #7ea2ff); --them: light-dark(#c2410c, #ff9a62); --panel: light-dark(#f4f4f6, #1a1c21); }
+  * { box-sizing: border-box; min-width: 0; }
+  body { font: 1rem/1.5 system-ui, sans-serif; max-width: 62rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; background: var(--bg); color: var(--ink); }
+  h1 { font-size: 1.3rem; margin: 0 0 1rem; } h2 { font-size: 1.1rem; margin: 2rem 0 .5rem; }
+  small, .soft { color: var(--soft); font-size: .9rem; }
+  button { font: inherit; font-weight: 600; min-height: 44px; padding: .5rem 1rem; border-radius: .6rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.main { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
   button:disabled { opacity: .6; cursor: wait; }
-  #tasks li { padding: .6rem 0; }
-  #log p { margin: .5rem 0; }
+  input, select { font: inherit; width: 100%; min-height: 44px; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); color: var(--ink); }
+  input[type=checkbox] { width: 20px; min-height: 20px; }
+  :focus-visible { outline: 3px solid var(--me); outline-offset: 2px; }
+  #board { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border-radius: 1rem; padding: 1.25rem; gap: 0 1rem; }
+  .side:last-child:not(:first-child) { text-align: right; }
+  .points { font-size: clamp(3rem, 14vw, 6rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .mine .points { color: var(--me); } .other .points { color: var(--them); }
+  .side p { margin: 0; }
+  #race { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: .75rem 0 .25rem; background: var(--line); }
+  #race i:first-child { background: var(--me); } #race i:last-child { background: var(--them); }
+  .note { border: 1px solid var(--line); border-radius: .8rem; padding: .8rem 1rem; margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+  .note p { margin: 0; flex: 1 1 16rem; }
+  #talkbox { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1.25rem; }
+  #status { margin: 0; flex: 1 1 14rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.5rem; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { padding: .7rem 0; border-top: 1px solid var(--line); }
+  li .top { display: flex; justify-content: space-between; gap: 1rem; }
+  li strong { overflow-wrap: anywhere; } li .tag { white-space: nowrap; font-size: .9rem; font-weight: 600; }
+  .tag.missed, .tag.late { color: light-dark(#b42318, #ff8a80); } .tag.on { color: light-dark(#166534, #6ee7a0); }
+  li p { margin: .1rem 0; } li button { margin-top: .4rem; }
+  form { display: grid; gap: .7rem; max-width: 30rem; } label.row { display: flex; gap: .6rem; align-items: center; }
+  details { margin-top: 1.5rem; } summary { cursor: pointer; font-weight: 600; min-height: 44px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <h1>Task Rivals</h1>
-<p>Say what you'll finish and by when, in English, Hindi or a mix. For example: <em>"Kal raat 9 baje tak DSA graphs ke 6 questions."</em></p>
-<p><small>Your voice is sent to Google's Gemini to understand it. This app doesn't save the audio.</small></p>
-<button id="talk">Start talking</button>
-<p id="status" role="status">Not connected.</p>
-<h2>Tasks heard</h2>
-<p><small>This is a voice check: tasks disappear when you close the page.</small></p>
-<ul id="tasks"></ul>
-<h2>Conversation</h2>
-<div id="log"></div>
+
+<form id="join" hidden>
+  <p id="joinText"></p>
+  <label>Your name <input id="name" required maxlength="30" autocomplete="given-name"></label>
+  <button class="main" id="joinButton"></button>
+  <p id="joinError" role="alert"></p>
+</form>
+
+<main id="game" hidden>
+  <section aria-label="Scoreboard">
+    <div id="board"></div>
+    <div id="race" aria-hidden="true"><i></i><i></i></div>
+    <p id="lead" class="soft"></p>
+  </section>
+  <div id="invite" class="note" hidden><p>Your friend hasn't joined yet. Send them this link:<br><code id="link"></code></p><button id="copy">Copy link</button></div>
+  <div id="notes"></div>
+
+  <div id="talkbox">
+    <button class="main" id="talk">Start talking</button>
+    <p id="status" role="status">Add a task, say you've finished one, or send a challenge.</p>
+  </div>
+  <small>Your voice is sent to Google's Gemini to understand it. This app doesn't save the audio.</small>
+  <div id="log" aria-label="Conversation"></div>
+
+  <div class="cols">
+    <section><h2>Your tasks</h2><ul id="mine"></ul></section>
+    <section><h2 id="theirsTitle"></h2><ul id="theirs"></ul></section>
+  </div>
+
+  <details>
+    <summary>Add a task by typing</summary>
+    <form id="add">
+      <label>Task <input id="title" required maxlength="120"></label>
+      <label>How much <input id="amount" required maxlength="120" placeholder="6 questions"></label>
+      <label>Deadline <input id="deadline" type="datetime-local" required></label>
+      <label>Effort <select id="effort"><option value="1">1, small</option><option value="2" selected>2, medium</option><option value="3">3, hard</option></select></label>
+      <label>Checked by <select id="check"><option value="question">A question from the agent</option><option value="friend">My friend (they will see the task)</option></select></label>
+      <label class="row"><input id="shared" type="checkbox"> Let my friend see this task</label>
+      <button>Add task</button>
+    </form>
+  </details>
+</main>
 
 <script>
 const WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=";
@@ -38,9 +100,113 @@ const WORKLET = `registerProcessor("mic", class extends AudioWorkletProcessor {
   }
 });`;
 const $ = id => document.getElementById(id);
-let ws, ctx, stream, playAt = 0, playing = new Set(), line;
+const room = new URLSearchParams(location.search).get("room");
+const KEY = "task-rivals";
+// A #me= link opens as that player without saving, so two demo players can sit side by side.
+let me = new URLSearchParams(location.hash.slice(1)).get("me") || (room ? null : localStorage.getItem(KEY));
+let ws, ctx, stream, playAt = 0, playing = new Set(), line, shown;
 
 const setStatus = text => $("status").textContent = text;
+
+// Text always goes in as text, never as HTML, because the friend typed some of it.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+async function api(path, body) {
+  const res = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Player": me ?? "", "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(typeof data.detail === "string" ? data.detail : "Something in that wasn't valid. Check it and try again."), { status: res.status });
+  return data;
+}
+
+async function act(path, body) {
+  try { await api(path, body); await refresh(); return true; } catch (e) { setStatus(e.message); }
+}
+
+/* ---------- Screen ---------- */
+
+const when = iso => new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+function taskRow(t, mine, friend) {
+  const label = { "on time": `+${t.points}`, late: `+${t.points}, late`, missed: "Missed", open: `${t.effort * 10} points`, waiting: "Waiting" }[t.state];
+  const li = el("li", {}, el("div", { className: "top" }, el("strong", { textContent: t.title }), el("span", { className: "tag " + t.state, textContent: label })),
+    el("p", { className: "soft", textContent: `${t.amount}, due ${when(t.deadline)}${mine && !t.shared ? ", private" : ""}` }));
+  if (t.question && t.answer) li.append(el("p", { className: "soft", textContent: `Asked: ${t.question} Answer: ${t.answer}` }));
+  if (mine && t.state === "waiting") li.append(el("p", { className: "soft", textContent: `${friend ?? "Your friend"} needs to confirm this.` }));
+  if (mine && t.state === "missed") li.append(el("p", { className: "soft", textContent: `Finish it now for ${t.effort * 5} points.` }));
+  if (mine && t.status === "open") li.append(el("button", { textContent: `Done, ask ${friend ?? "my friend"} to confirm`, onclick: () => act(`/api/tasks/${t.id}/finish`, {}) }));
+  return li;
+}
+
+function render(s) {
+  $("board").replaceChildren(...[...s.board].sort((a, b) => b.me - a.me).map(b => el("div", { className: "side " + (b.me ? "mine" : "other") },
+    el("p", {}, el("strong", { textContent: b.name + (b.me ? " (you)" : "") })), el("p", { className: "points", textContent: b.points }),
+    el("p", { className: "soft", textContent: `${b.finished} finished, ${b.on_time} on time` }), el("p", { className: "soft", textContent: `${b.open} open, ${b.missed} missed` }))));
+  const mine = s.board.find(b => b.me).points, theirs = s.board.find(b => !b.me)?.points ?? 0, gap = mine - theirs;
+  $("race").children[0].style.flex = mine; $("race").children[1].style.flex = theirs;
+  $("lead").textContent = !s.friend ? "The race starts when your friend joins." : gap > 0 ? `You lead by ${gap} points.` : gap < 0 ? `${s.friend} leads by ${-gap} points.` : "It's a tie.";
+  $("invite").hidden = !!s.friend;
+  $("link").textContent = `${location.origin}/?room=${s.room}`;
+  $("notes").replaceChildren(
+    ...s.challenges.map(c => el("div", { className: "note" }, el("p", {}, el("strong", { textContent: s.friend + " says: " }), c.text),
+      el("button", { textContent: "Got it", onclick: () => act(`/api/challenges/${c.id}/seen`, {}) }))),
+    ...s.theirs.filter(t => t.state === "waiting").map(t => el("div", { className: "note" }, el("p", { textContent: `Did ${s.friend} really finish "${t.title}" (${t.amount})?` }),
+      el("button", { textContent: "Yes, confirm", onclick: () => act(`/api/tasks/${t.id}/confirm`, { accept: true }) }),
+      el("button", { textContent: "Not yet", onclick: () => act(`/api/tasks/${t.id}/confirm`, { accept: false }) }))));
+  const order = { missed: 0, open: 1, waiting: 2 }, sort = list => [...list].sort((a, b) => (order[a.state] ?? 3) - (order[b.state] ?? 3));
+  const empty = text => el("li", { className: "soft", textContent: text });
+  $("mine").replaceChildren(...(s.mine.length ? sort(s.mine).map(t => taskRow(t, true, s.friend)) : [empty("No tasks yet. Press Start talking and say one.")]));
+  $("theirsTitle").textContent = s.friend ? `${s.friend}'s tasks` : "Your friend's tasks";
+  $("theirs").replaceChildren(...sort(s.theirs).map(t => taskRow(t, false)), ...(s.hidden ? [empty(`${s.hidden} private`)] : []), ...(!s.theirs.length && !s.hidden ? [empty("Nothing yet.")] : []));
+}
+
+async function refresh() {
+  const s = await api("/api/state"), text = JSON.stringify(s);
+  if (text !== shown) { shown = text; render(s); }
+}
+
+function showJoin() {
+  $("join").hidden = false; $("game").hidden = true;
+  $("joinText").textContent = room ? "A friend has challenged you. Enter your name to join." : "Start a room, then send the link to one friend.";
+  $("joinButton").textContent = room ? "Join the room" : "Create a room";
+}
+
+async function open() {
+  try { await refresh(); $("join").hidden = true; $("game").hidden = false; }
+  catch (e) { if (e.status === 401) { me = null; showJoin(); } else { $("game").hidden = false; setStatus("Can't reach the server. Check that it's running, then refresh."); } }
+}
+
+$("join").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    me = (await api(room ? `/api/rooms/${encodeURIComponent(room)}/join` : "/api/rooms", { name: $("name").value })).token;
+    localStorage.setItem(KEY, me);
+    location.href = "/";
+  } catch (err) { $("joinError").textContent = err.message; }
+};
+$("add").onsubmit = async e => {
+  e.preventDefault();
+  if (await act("/api/tasks", { title: $("title").value, amount: $("amount").value, deadline: $("deadline").value, effort: +$("effort").value, check_by: $("check").value, shared: $("shared").checked })) {
+    e.target.reset(); setStatus("Task added.");
+  }
+};
+$("copy").onclick = () => navigator.clipboard.writeText($("link").textContent).then(() => $("copy").textContent = "Copied", () => setStatus("Couldn't copy. Select the link instead."));
+window.onhashchange = () => location.reload();
+const poll = () => { if (me && !document.hidden) refresh().catch(() => {}); };
+setInterval(poll, 3000);
+document.addEventListener("visibilitychange", poll);
+me ? open() : showJoin();
+
+/* ---------- Voice ---------- */
+
+const ACTIONS = {
+  add_task: args => api("/api/tasks", args),
+  finish_task: ({ task_id, ...rest }) => api(`/api/tasks/${Number(task_id)}/finish`, rest),
+  send_challenge: args => api("/api/challenges", args),
+};
 
 function toBase64(int16) {
   return btoa(String.fromCharCode(...new Uint8Array(int16.buffer)));
@@ -69,26 +235,25 @@ function stopPlayback() {
 
 function addText(who, text) {
   if (line?.who !== who) {
-    const p = document.createElement("p"), name = document.createElement("strong");
-    name.textContent = who + ": ";
-    p.append(name);
-    $("log").append(p);
-    line = { who, p };
+    line = { who, p: el("p", {}, el("strong", { textContent: who + ": " })) };
+    $("log").append(line.p);
   }
   line.p.append(text);
 }
 
-function addTask({ title, amount, deadline }) {
-  const due = new Date(deadline);
-  if (!title || !amount || isNaN(due)) return { error: "Missing or invalid task, amount or deadline." };
-  if (due <= new Date()) return { error: "The deadline is in the past. Ask the user again." };
-  const li = document.createElement("li");
-  li.textContent = `${title} (${amount}), due ${due.toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`;
-  $("tasks").append(li);
-  return { result: "saved" };
+async function runActions(calls, socket) {
+  const functionResponses = [];
+  for (const f of calls) {
+    let response;
+    try { response = ACTIONS[f.name] ? await ACTIONS[f.name](f.args) : { error: "Unknown action." }; }
+    catch (e) { response = { error: e.message }; }
+    functionResponses.push({ id: f.id, name: f.name, response });
+  }
+  if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ toolResponse: { functionResponses } }));
+  refresh().catch(() => {});
 }
 
-function onMessage(m) {
+function onMessage(m, socket) {
   if (m.setupComplete) {
     setStatus("Listening. Go ahead and speak.");
     $("talk").disabled = false;
@@ -99,14 +264,11 @@ function onMessage(m) {
   if (c?.inputTranscription?.text) addText("You", c.inputTranscription.text);
   if (c?.outputTranscription?.text) addText("Agent", c.outputTranscription.text);
   for (const part of c?.modelTurn?.parts ?? []) if (part.inlineData) play(part.inlineData.data);
-  if (m.toolCall) {
-    ws.send(JSON.stringify({ toolResponse: { functionResponses: m.toolCall.functionCalls.map(f => (
-      { id: f.id, name: f.name, response: f.name === "add_task" ? addTask(f.args) : { error: "Unknown action." } })) } }));
-  }
+  if (m.toolCall) runActions(m.toolCall.functionCalls, socket);
 }
 
 function stop(message) {
-  if (ws) { ws.onclose = null; ws.close(); }
+  if (ws) { ws.onclose = ws.onmessage = null; ws.close(); }
   stream?.getTracks().forEach(t => t.stop());
   playing.clear();
   ctx?.close();
@@ -119,29 +281,27 @@ function stop(message) {
 
 async function start() {
   $("talk").disabled = true;
+  $("log").replaceChildren();
   setStatus("Connecting…");
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     ctx = new AudioContext();
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
-    const res = await fetch("/token", { method: "POST" });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.detail || "The server couldn't start a call.");
-
-    ws = new WebSocket(WS_URL + body.token);
-    ws.onopen = () => ws.send(JSON.stringify({ setup: { model: "models/" + body.model } }));
-    ws.onclose = e => stop("Call ended. " + (e.reason || "Press Start to talk again."));
+    const { token, model } = await api("/token", {});
+    const socket = ws = new WebSocket(WS_URL + token);
+    socket.binaryType = "arraybuffer";
+    socket.onopen = () => socket.send(JSON.stringify({ setup: { model: "models/" + model } }));
+    socket.onclose = e => stop(/quota/i.test(e.reason) ? "Gemini's free limit is used up for now. Try again later, or add and finish tasks by typing." : "Call ended. " + (e.reason || "Press Start talking to go again."));
     let ready = false;
-    ws.binaryType = "arraybuffer";
-    ws.onmessage = e => {
+    socket.onmessage = e => {
       const m = JSON.parse(typeof e.data === "string" ? e.data : new TextDecoder().decode(e.data));
       if (m.setupComplete) ready = true;
-      onMessage(m);
+      onMessage(m, socket);
     };
-    const mic = new AudioWorkletNode(ctx, "mic");
+    const mic = new AudioWorkletNode(ctx, "mic"), rate = ctx.sampleRate;
     mic.port.onmessage = e => {
-      if (ready && ws?.readyState === WebSocket.OPEN)
-        ws.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64(e.data), mimeType: `audio/pcm;rate=${ctx.sampleRate}` } } }));
+      if (ready && socket.readyState === WebSocket.OPEN)
+        socket.send(JSON.stringify({ realtimeInput: { audio: { data: toBase64(e.data), mimeType: `audio/pcm;rate=${rate}` } } }));
     };
     ctx.createMediaStreamSource(stream).connect(mic);
   } catch (e) {

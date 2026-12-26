@@ -2,7 +2,6 @@
 
 **Use case:** two friends want to finish their study and project tasks. Each tells the agent their tasks and deadlines by voice. The agent checks the work with a spoken question and keeps score.
 
-**What makes it different:** friend leaderboards (DuoDo), accountability calls (CoachCall, Commitify) and photo proof (Buddy Bits) already exist. Neuri, a hackathon prototype, combines voice with an optional leaderboard. In one search per piece, we found no app where a voice agent acts as referee: challenging promises and checking work by asking about it.
 
 ## First version
 One phone-friendly web page:

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Task Rivals explained</title>
-<meta name="claude:search" content="Project explainer for Task Rivals, a voice agent that referees goals between friends. Shows how a spoken task becomes a saved one, what each file does, why each choice was made over the common one, test results and next steps. Aluminium and black page with orange markers.">
+<meta name="claude:search" content="Project explainer for Task Rivals, a voice agent that referees goals between friends. Shows how a spoken task becomes points, the scoring rules, every database table, what each file does, why each choice was made over the common one, test results and next steps. Aluminium and black page with orange markers.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#0b0b0c,#f0f0f1);--soft:light-dark(#4c4f55,#b0b3b9);--line:light-dark(#b9bcc2,#3b3e44);--hot:#ff4f00}
@@ -28,40 +28,54 @@ code{overflow-wrap:anywhere;font-size:.92em}
 </style></head><body>
 <header>
 <h1>A spoken promise becomes a tracked task</h1>
-<p><span>Task Rivals is a voice referee for two friends. You say what you'll finish and by when; later it will check the work and keep score. Today, 25 December 2026, the first step works: adding a task by voice. Tasks are not saved permanently yet.</span></p>
+<p><span>Task Rivals is a voice referee for two friends. You say what you'll finish and by when; it checks the work and keeps score. As of 26 December 2026, two players can add and finish tasks by voice, confirm each other's work, send challenges and see a live scoreboard on one computer.</span></p>
 <ol class="scale">
-<li><b>You press Start</b>The browser asks for the microphone.</li>
-<li><b>Server makes a pass</b>A temporary token, valid for one call.</li>
-<li><b>Browser calls Gemini</b>Sound streams both ways.</li>
+<li><b>You press Start</b>The server makes a one-call pass and the browser connects to Gemini.</li>
 <li><b>You speak</b>"Kal raat 9 baje tak DSA graphs ke 6 questions."</li>
 <li><b>It reads it back</b>You say yes, or correct it.</li>
-<li><b>Task appears</b>The page checks the deadline, then lists it.</li>
+<li><b>Task is saved</b>The server checks the deadline and stores it.</li>
+<li><b>You say "done"</b>It asks one question about the work.</li>
+<li><b>Points land</b>Both scoreboards update within seconds.</li>
 </ol>
 </header>
 <section>
-<h2>It understood all three test phrases</h2>
-<div class="nums"><div><b>3 of 3</b>phrases with the right task, number and deadline</div><div><b>About 1 s</b>from the end of speech to the first reply sound</div><div><b>2.8 s</b>to connect, down from 6.2 s</div></div>
+<h2>Points reward hard work done on time</h2>
+<div class="nums"><div><b>Effort × 10</b>finished by the deadline</div><div><b>Effort × 5</b>finished late</div><div><b>0</b>missed or still open</div></div>
 <div class="two">
-<div><h3>What was tested</h3><p>One Hindi-English, one Hindi and one English phrase, sent to the live service. The Hindi-English one also ran through the real page in Chrome. When the start of a recording was cut off, the agent asked for the missing deadline and refused to save without it.</p></div>
-<div><h3>What this doesn't prove</h3><p>The voices were computer-generated and clear. Real accents, background noise, phone browsers and the daily free limit are untested. A real person needs to try it next.</p></div>
+<div><h3>Effort</h3><p>1 is small, 2 medium, 3 hard. The agent suggests it and reads it back, so ten tiny tasks don't automatically beat real work.</p></div>
+<div><h3>Two ways to check work</h3><p>Study tasks get a spoken question. Things like the gym need the friend's confirmation. If an answer isn't convincing after a second try, the friend decides.</p></div>
+<div><h3>Private by default</h3><p>A friend sees only how many private tasks you have, and their effect on your score. Asking the friend to confirm a task shows it to them.</p></div>
+<div><h3>Challenges</h3><p>"Tell Rohan I'll finish first" appears on Rohan's page until dismissed, and the agent is told to mention it on his next call.</p></div>
+</div>
+</section>
+<section>
+<h2>Four tables hold the game</h2>
+<p><span>A room has two players. Each player has many tasks. A challenge goes from one player to the other. Deleting a room deletes everything in it.</span></p>
+<div class="two">
+<div><h3><code>rooms</code>: one row per pair of friends</h3><p><code>code</code> is the random part of the invite link; <code>created_at</code> is when it was made. It keeps each pair's game separate.</p></div>
+<div><h3><code>players</code>: one row per person</h3><p><code>id</code>, <code>name</code>, the <code>room</code> they belong to, and a secret <code>token</code> that proves who they are without a password.</p></div>
+<div><h3><code>tasks</code>: one row per promise</h3><p><code>player_id</code> is the owner. <code>title</code>, <code>amount</code> and <code>deadline</code> are the promise. <code>effort</code> sets its worth, <code>check_by</code> says who checks it, and <code>shared</code> whether the friend can see it. <code>status</code> is open, waiting or done; <code>created_at</code> and <code>finished_at</code> are times; <code>question</code> and <code>answer</code> keep the spoken check.</p></div>
+<div><h3><code>challenges</code>: one row per message</h3><p><code>from_id</code> and <code>to_id</code> are the two players, <code>text</code> the message, <code>created_at</code> its time, and <code>seen</code> whether it was dismissed.</p></div>
+</div>
+<p><span>Points, "late" and "missed" are not stored. They are worked out from the tasks each time, so the scoreboard can't drift from the facts.</span></p>
+</section>
+<section>
+<h2>What was tested</h2>
+<div class="nums"><div><b>6 of 6</b>kinds of voice call passed: three ways to add, an honest finish, a bluff and a challenge</div><div><b>7 of 7</b>rule tests passed: scoring, privacy, confirmation and rooms</div><div><b>About 1 s</b>from the end of speech to the first reply sound</div></div>
+<div class="two">
+<div><h3>A mistake the tests exposed</h3><p>Once, the agent said it had added a task before saving it. Its instructions now say to save first and speak second, and the test fails if one "yes" isn't enough. Six repeat add-task calls passed after the fix. The honest finish, bluff and English calls passed before it and still need a rerun, because the free limit ran out.</p></div>
+<div><h3>What this doesn't prove</h3><p>The voices were computer-generated and clear. Real accents, noise, phones and interruptions are untested. Heavy testing also used up Gemini's free limit for live calls.</p></div>
 </div>
 </section>
 <section>
 <h2>What each part does</h2>
 <div class="two">
-<div><h3><code>server.py</code></h3><p>Serves the page and creates the temporary token. It also holds the agent's instructions, today's date and the one action it may take, <code>add_task</code>. These are locked into the token, so the browser can't change them.</p></div>
-<div><h3><code>index.html</code></h3><p>Captures the microphone, plays the replies, stops playback when you interrupt, shows the conversation and lists confirmed tasks. It rejects missing details and past deadlines.</p></div>
-<div><h3><code>check_voice.py</code></h3><p>Creates spoken phrases, sends them to the agent at normal speaking speed, answers "yes" and compares the saved task with the expected one.</p></div>
-<div><h3><code>.env</code> and <code>data/</code></h3><p>The secret Gemini key, and generated test recordings. Neither is uploaded to GitHub.</p></div>
-</div>
-</section>
-<section>
-<h2>One task holds three things</h2>
-<div class="two">
-<div><h3>Title</h3><p>What you'll do, such as "DSA graphs". It names the task on the list and tells the agent what to ask about later.</p></div>
-<div><h3>Amount</h3><p>How much, such as "6 questions". Without it, nobody can say whether the task is finished.</p></div>
-<div><h3>Deadline</h3><p>A full date and time, worked out from words like "kal raat". It will decide whether the task counts as on time or late.</p></div>
-<div><h3>Not stored yet</h3><p>Player, effort, status and privacy arrive with the database in the next step. This section will then cover every table and how they connect.</p></div>
+<div><h3><code>game.py</code></h3><p>The rules: rooms, tasks, confirmations, challenges and points. The AI never calculates a score.</p></div>
+<div><h3><code>server.py</code></h3><p>Checks who is asking and that the data is valid, then calls the rules. It also writes the agent's instructions, with your tasks and scores, and locks them into the call pass.</p></div>
+<div><h3><code>index.html</code></h3><p>The scoreboard, task lists, confirmations and voice call. It checks for changes every 3 seconds.</p></div>
+<div><h3><code>demo.py</code></h3><p>Fills a demo room with 11 made-up tasks and prints a link for each player.</p></div>
+<div><h3><code>test_game.py</code> and <code>check_voice.py</code></h3><p>The first tests the rules for free. The second talks to the live agent with recorded phrases and checks what it does.</p></div>
+<div><h3><code>.env</code> and <code>data/</code></h3><p>The secret Gemini key, the database and test recordings. None of them is uploaded to GitHub.</p></div>
 </div>
 </section>
 <section>
@@ -70,6 +84,9 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <tr><td>Conversation</td><td>Three services in a row: speech to text, a chat model, then text to speech.</td><td>One live model, <code>gemini-live-1</code>, does all three. Fewer parts and quick replies, but less control over each stage.</td></tr>
 <tr><td>Connection</td><td>Send all audio through your own server.</td><td>The browser talks to Gemini directly with a temporary token. The key stays private and the server carries no audio.</td></tr>
 <tr><td>Saving a task</td><td>Read the transcript afterwards and guess the task.</td><td>The model calls <code>add_task</code> with fixed fields, only after you confirm. Mistakes get caught in the conversation.</td></tr>
+<tr><td>Storage</td><td>A database server such as PostgreSQL.</td><td>SQLite, a single file. Nothing to install, and plenty for two friends; many simultaneous writers would need more.</td></tr>
+<tr><td>Live scoreboard</td><td>Keep a connection open and push each change.</td><td>Ask for changes every 3 seconds. Slightly slower, but far less code and nothing to reconnect.</td></tr>
+<tr><td>Proof of work</td><td>Tap "done", or upload a photo.</td><td>Answer a question about the work. It suits study and uses voice well, but it is a light check, not proof.</td></tr>
 <tr><td>Page</td><td>A framework such as React.</td><td>Plain HTML and JavaScript. One screen doesn't need a build step.</td></tr>
 <tr><td>Gemini client</td><td>Create one for every request.</td><td>Create one when the server starts. This removed about 3.5 seconds from connecting.</td></tr>
 </tbody></table>
@@ -77,10 +94,10 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <section>
 <h2>What comes next</h2>
 <div class="two">
-<div><h3>First: a real voice</h3><p>Try a call with your own voice, including names, numbers and an interruption.</p></div>
-<div><h3>Then: the core</h3><p>Rooms for two friends, saved tasks, private tasks, scoring and a live scoreboard, with tests.</p></div>
-<div><h3>After that: the referee</h3><p>Challenge weak promises, ask a question before accepting "done", and carry challenges between friends.</p></div>
-<div><h3>Before going online</h3><p>Anyone who can reach the server can start a call and use the quota. That is fine on one laptop; room codes must protect it first.</p></div>
+<div><h3>First: real voices</h3><p>Try adding, finishing, bluffing and interrupting with your own voice.</p></div>
+<div><h3>Then: three days with a friend</h3><p>That needs the app online over HTTPS, because phones only allow the microphone on secure pages.</p></div>
+<div><h3>Before going online</h3><p>Limit who can create rooms, since each call uses the owner's Gemini quota.</p></div>
+<div><h3>Known shortcuts</h3><p>The browser reports the agent's verdict, so a technical friend could fake it. Times assume both friends share a time zone. Tasks can't be edited or deleted yet.</p></div>
 </div>
 </section>
 </body></html>
