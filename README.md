@@ -17,7 +17,11 @@ Status: works on one computer. Two friends can add and finish tasks by voice (En
 
 On the home page, **See a sample** does the same for any visitor, with a separate room each time.
 
-## Put it online (Render, free)
+## Online preview (GitHub Pages)
+
+https://varad-padhye.github.io/task-rivals-preview/ shows the page with sample tasks. It has no server, so voice is off and changes stay in the visitor's tab. After changing `index.html`, run `python preview.py <folder>` with a clone of the `task-rivals-preview` repository, then commit and push there.
+
+## Put the full app online (Render, free)
 
 1. In Render, choose **New > Blueprint** and pick this repository and branch. Settings come from `render.yaml`.
 2. Paste the Gemini key when asked for `GEMINI_API_KEY`.

@@ -8,6 +8,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 import game
+import preview
 import server
 
 http = TestClient(server.app)
@@ -115,6 +116,11 @@ class GameTest(unittest.TestCase):
         server.used[(dt.date.today(), "rooms")] = 200
         self.post("", "rooms", 429, name="C")
         self.assertEqual(http.post("/api/sample").status_code, 429)
+
+    def test_preview_builds_from_the_current_page(self):
+        page = preview.build()
+        self.assertIn("DSA graphs", page)
+        self.assertNotIn("__DATA__", page)
 
 
 if __name__ == "__main__":
