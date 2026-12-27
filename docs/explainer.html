@@ -91,7 +91,7 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <tr><td>Proof of work</td><td>Tap "done", or upload a photo.</td><td>Answer a question about the work. It suits study and uses voice well, but it is a light check, not proof.</td></tr>
 <tr><td>Page</td><td>A framework such as React.</td><td>Plain HTML and JavaScript. One screen doesn't need a build step.</td></tr>
 <tr><td>Hosting</td><td>Rent a server, or use a free app host.</td><td>Set up for Render's free plan, which can run a Python server. Hugging Face was tried first, but it now charges for this kind of app. The cost: it sleeps after 15 idle minutes and clears its data.</td></tr>
-<tr><td>Online preview</td><td>Screenshots or a recorded video.</td><td>The real page on GitHub Pages with sample tasks, so people can click through it. GitHub Pages can't run a server, so voice is off and the page says who to contact.</td></tr>
+<tr><td>Online preview</td><td>Screenshots or a recorded video.</td><td>The real page on GitHub Pages with sample tasks, so people can click through it. GitHub Pages can't run a server, so <b>Start talking</b> plays a written example call instead, and the page says who to contact.</td></tr>
 <tr><td>Showing a sample</td><td>One shared demo that everyone edits.</td><td>A new room per visitor, so nobody sees another visitor's changes.</td></tr>
 <tr><td>Protecting the quota</td><td>Accounts and per-user billing.</td><td>Daily limits: 10 calls per player, 60 calls and 200 new rooms in total. No sign-up needed, but the count resets if the server restarts.</td></tr>
 <tr><td>Gemini client</td><td>Create one for every request.</td><td>Create one when the server starts. This removed about 3.5 seconds from connecting.</td></tr>
@@ -103,6 +103,7 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <div><h3>First: real voices</h3><p>Try adding, finishing, bluffing and interrupting with your own voice.</p></div>
 <div><h3>Then: three days with a friend</h3><p>That needs the app online over HTTPS, because phones only allow the microphone on secure pages. The setup is ready and was rehearsed in a clean Linux container. Only the <a href="https://varad-padhye.github.io/task-rivals-preview/">preview without voice</a> is online so far.</p></div>
 <div><h3>Before the three days</h3><p>Move the data to storage that survives restarts. The free host clears rooms and tasks whenever it sleeps, which is fine for a sample but not for real use.</p></div>
+<div><h3>Later ideas, not built</h3><p>Claude integration, a desktop assistant opened by a shortcut, a weekly coaching review, calendar reminders and team rooms. The online preview lists these as future ideas.</p></div>
 <div><h3>Known shortcuts</h3><p>The browser reports the agent's verdict, so a technical friend could fake it. Times assume both friends share a time zone. Tasks can't be edited or deleted yet.</p></div>
 </div>
 </section>

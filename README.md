@@ -19,7 +19,7 @@ On the home page, **See a sample** does the same for any visitor, with a separat
 
 ## Online preview (GitHub Pages)
 
-https://varad-padhye.github.io/task-rivals-preview/ shows the page with sample tasks. It has no server, so voice is off and changes stay in the visitor's tab. After changing `index.html`, run `python preview.py <folder>` with a clone of the `task-rivals-preview` repository, then commit and push there.
+https://varad-padhye.github.io/task-rivals-preview/ shows the page with sample tasks. It also explains the project, plays a written example call and lists future ideas. It has no server, so voice is off and changes stay in the visitor's tab. After changing `index.html`, run `python preview.py <folder>` with a clone of the `task-rivals-preview` repository, then commit and push there.
 
 ## Put the full app online (Render, free)
 
