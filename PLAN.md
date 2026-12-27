@@ -41,7 +41,7 @@ These numbers are a starting guess, to be adjusted after real use.
 2. **Core:** rooms, tasks, scoring and scoreboard, with tests for scoring, deadlines and private tasks.
 3. **Voice actions:** add and finish tasks by speaking, including the promise challenge and spoken check.
 4. **Rivalry:** challenges between friends.
-5. **Real use:** put it online over HTTPS, after approval, and use it with a friend for three days.
+5. **Real use:** put it online over HTTPS (Render setup is ready), add storage that survives restarts, and use it with a friend for three days.
 6. **Submission:** README, explainer and what broke.
 
 **Left out for now:** phone calls, push notifications, photo proof, money stakes, groups larger than two, accounts and a mobile app.

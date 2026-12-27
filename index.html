@@ -50,6 +50,12 @@
   <label>Your name <input id="name" required maxlength="30" autocomplete="given-name"></label>
   <button class="main" id="joinButton"></button>
   <p id="joinError" role="alert"></p>
+  <div id="sampleBox">
+    <p>Just looking? Open a room filled with made-up tasks.</p>
+    <button type="button" id="sample">See a sample</button>
+    <p id="sampleLinks" hidden></p>
+  </div>
+  <small>This is a trial. Rooms and tasks may be cleared when the server restarts.</small>
 </form>
 
 <main id="game" hidden>
@@ -170,7 +176,8 @@ async function refresh() {
 
 function showJoin() {
   $("join").hidden = false; $("game").hidden = true;
-  $("joinText").textContent = room ? "A friend has challenged you. Enter your name to join." : "Start a room, then send the link to one friend.";
+  $("joinText").textContent = room ? "A friend has challenged you. Enter your name to join." : "Say what you'll finish and by when. A voice referee checks your work and keeps score against one friend.";
+  $("sampleBox").hidden = !!room;
   $("joinButton").textContent = room ? "Join the room" : "Create a room";
 }
 
@@ -185,6 +192,14 @@ $("join").onsubmit = async e => {
     me = (await api(room ? `/api/rooms/${encodeURIComponent(room)}/join` : "/api/rooms", { name: $("name").value })).token;
     localStorage.setItem(KEY, me);
     location.href = "/";
+  } catch (err) { $("joinError").textContent = err.message; }
+};
+$("sample").onclick = async () => {
+  try {
+    const { players } = await api("/api/sample", {});
+    $("sample").hidden = true;
+    $("sampleLinks").hidden = false;
+    $("sampleLinks").replaceChildren("Open both to see each side: ", ...players.flatMap((p, i) => [i ? " and " : "", el("a", { href: "/#me=" + p.token, target: "_blank", textContent: p.name + "'s view" })]));
   } catch (err) { $("joinError").textContent = err.message; }
 };
 $("add").onsubmit = async e => {

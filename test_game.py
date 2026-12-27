@@ -3,6 +3,7 @@ import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fastapi.testclient import TestClient
 
@@ -18,6 +19,7 @@ class GameTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         old, game.DB = game.DB, Path(folder.name) / "test.db"
         self.addCleanup(setattr, game, "DB", old)
+        server.used.clear()
         self.a = http.post("/api/rooms", json={"name": "A"}).json()["token"]
         self.room = self.state(self.a)["room"]
         self.b = http.post(f"/api/rooms/{self.room}/join", json={"name": "B"}).json()["token"]
@@ -96,6 +98,23 @@ class GameTest(unittest.TestCase):
         self.assertEqual([c["text"] for c in got], ["Catch me"])
         self.post(self.b, f"challenges/{got[0]['id']}/seen")
         self.assertEqual(self.state(self.b)["challenges"], [])
+
+    def test_each_sample_is_a_separate_full_room(self):
+        one, two = (http.post("/api/sample").json()["players"] for _ in range(2))
+        a, b = (self.state(p["token"]) for p in one)
+        self.assertEqual({p["name"]: p["points"] for p in a["board"]}, {"Aarav": 50, "Rohan": 70})
+        self.assertEqual((a["friend"], b["friend"], len(a["challenges"])), ("Rohan", "Aarav", 1))
+        self.assertNotEqual(a["room"], self.state(two[0]["token"])["room"])
+
+    def test_daily_limits(self):
+        with mock.patch.object(server, "create_token", return_value="t"):
+            for _ in range(10):
+                self.post(self.a, "../token")
+            self.post(self.a, "../token", 429)
+            self.post(self.b, "../token")
+        server.used[(dt.date.today(), "rooms")] = 200
+        self.post("", "rooms", 429, name="C")
+        self.assertEqual(http.post("/api/sample").status_code, 429)
 
 
 if __name__ == "__main__":

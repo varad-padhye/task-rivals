@@ -1,5 +1,7 @@
 """Run: python -m uvicorn server:app --port 8010, then open http://localhost:8010"""
 import datetime as dt
+import secrets
+from collections import Counter
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -10,6 +12,7 @@ from google import genai
 from google.genai import errors
 from pydantic import BaseModel, StringConstraints
 
+import demo
 import game
 
 HERE = Path(__file__).parent
@@ -119,10 +122,31 @@ def session(x_player: Annotated[str, Header()] = ""):
 Session = Annotated[tuple, Depends(session, scope="function")]
 
 
+# shortcut: counts live in memory and reset on restart, store them if the app runs on more than one process
+used = Counter()
+
+
+def limit(what, most):
+    key = (dt.date.today(), what)
+    if used[key] >= most:
+        raise game.GameError("Today's limit is reached. Try again tomorrow.", 429)
+    used[key] += 1
+
+
 @app.post("/api/rooms")
 def create_room(body: Name):
+    limit("rooms", 200)
     with game.connect() as con:
         return {"token": game.create_room(con, body.name)}
+
+
+@app.post("/api/sample")
+def create_sample():
+    """Each visitor gets their own sample room, so they can't disturb each other's."""
+    limit("rooms", 200)
+    with game.connect() as con:
+        tokens = demo.fill_room(con, secrets.token_urlsafe(9))
+    return {"players": [{"name": n, "token": t} for n, t in zip(demo.NAMES, tokens)]}
 
 
 @app.post("/api/rooms/{code}/join")
@@ -195,9 +219,11 @@ def create_token(st) -> str:
     }).name
 
 
-# shortcut: anyone who can reach the server can make a room and spend quota, add a limit before putting it online
 @app.post("/token")
 def token(s: Session):
+    # Every call uses the owner's Gemini quota.
+    limit(("calls", s[1]["id"]), 10)
+    limit("calls", 60)
     try:
         return {"token": create_token(game.state(*s)), "model": MODEL}
     except errors.APIError as e:

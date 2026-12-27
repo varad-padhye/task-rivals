@@ -28,7 +28,7 @@ code{overflow-wrap:anywhere;font-size:.92em}
 </style></head><body>
 <header>
 <h1>A spoken promise becomes a tracked task</h1>
-<p><span>Task Rivals is a voice referee for two friends. You say what you'll finish and by when; it checks the work and keeps score. As of 26 December 2026, two players can add and finish tasks by voice, confirm each other's work, send challenges and see a live scoreboard on one computer.</span></p>
+<p><span>Task Rivals is a voice referee for two friends. You say what you'll finish and by when; it checks the work and keeps score. As of 27 December 2026, two players can add and finish tasks by voice, confirm each other's work, send challenges and see a live scoreboard on one computer.</span></p>
 <ol class="scale">
 <li><b>You press Start</b>The server makes a one-call pass and the browser connects to Gemini.</li>
 <li><b>You speak</b>"Kal raat 9 baje tak DSA graphs ke 6 questions."</li>
@@ -61,7 +61,7 @@ code{overflow-wrap:anywhere;font-size:.92em}
 </section>
 <section>
 <h2>What was tested</h2>
-<div class="nums"><div><b>6 of 6</b>kinds of voice call passed: three ways to add, an honest finish, a bluff and a challenge</div><div><b>7 of 7</b>rule tests passed: scoring, privacy, confirmation and rooms</div><div><b>About 1 s</b>from the end of speech to the first reply sound</div></div>
+<div class="nums"><div><b>6 of 6</b>kinds of voice call passed: three ways to add, an honest finish, a bluff and a challenge</div><div><b>9 of 9</b>rule tests passed: scoring, privacy, confirmation, rooms, samples and daily limits</div><div><b>About 1 s</b>from the end of speech to the first reply sound</div></div>
 <div class="two">
 <div><h3>A mistake the tests exposed</h3><p>Once, the agent said it had added a task before saving it. Its instructions now say to save first and speak second, and the test fails if one "yes" isn't enough. Six repeat add-task calls passed after the fix. The honest finish, bluff and English calls passed before it and still need a rerun, because the free limit ran out.</p></div>
 <div><h3>What this doesn't prove</h3><p>The voices were computer-generated and clear. Real accents, noise, phones and interruptions are untested. Heavy testing also used up Gemini's free limit for live calls.</p></div>
@@ -73,8 +73,9 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <div><h3><code>game.py</code></h3><p>The rules: rooms, tasks, confirmations, challenges and points. The AI never calculates a score.</p></div>
 <div><h3><code>server.py</code></h3><p>Checks who is asking and that the data is valid, then calls the rules. It also writes the agent's instructions, with your tasks and scores, and locks them into the call pass.</p></div>
 <div><h3><code>index.html</code></h3><p>The scoreboard, task lists, confirmations and voice call. It checks for changes every 3 seconds.</p></div>
-<div><h3><code>demo.py</code></h3><p>Fills a demo room with 11 made-up tasks and prints a link for each player.</p></div>
+<div><h3><code>demo.py</code></h3><p>Fills a room with 11 made-up tasks. It runs from the command line or from the <b>See a sample</b> button, which gives every visitor a separate room.</p></div>
 <div><h3><code>test_game.py</code> and <code>check_voice.py</code></h3><p>The first tests the rules for free. The second talks to the live agent with recorded phrases and checks what it does.</p></div>
+<div><h3><code>render.yaml</code></h3><p>Tells the host how to install and start the app, and sets the clock to India time so "9 tonight" means the right hour. The Gemini key is typed into the host, never stored here.</p></div>
 <div><h3><code>.env</code> and <code>data/</code></h3><p>The secret Gemini key, the database and test recordings. None of them is uploaded to GitHub.</p></div>
 </div>
 </section>
@@ -88,6 +89,9 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <tr><td>Live scoreboard</td><td>Keep a connection open and push each change.</td><td>Ask for changes every 3 seconds. Slightly slower, but far less code and nothing to reconnect.</td></tr>
 <tr><td>Proof of work</td><td>Tap "done", or upload a photo.</td><td>Answer a question about the work. It suits study and uses voice well, but it is a light check, not proof.</td></tr>
 <tr><td>Page</td><td>A framework such as React.</td><td>Plain HTML and JavaScript. One screen doesn't need a build step.</td></tr>
+<tr><td>Hosting</td><td>Rent a server, or use a free app host.</td><td>Set up for Render's free plan, which can run a Python server. Hugging Face was tried first, but it now charges for this kind of app. The cost: it sleeps after 15 idle minutes and clears its data.</td></tr>
+<tr><td>Showing a sample</td><td>One shared demo that everyone edits.</td><td>A new room per visitor, so nobody sees another visitor's changes.</td></tr>
+<tr><td>Protecting the quota</td><td>Accounts and per-user billing.</td><td>Daily limits: 10 calls per player, 60 calls and 200 new rooms in total. No sign-up needed, but the count resets if the server restarts.</td></tr>
 <tr><td>Gemini client</td><td>Create one for every request.</td><td>Create one when the server starts. This removed about 3.5 seconds from connecting.</td></tr>
 </tbody></table>
 </section>
@@ -95,8 +99,8 @@ code{overflow-wrap:anywhere;font-size:.92em}
 <h2>What comes next</h2>
 <div class="two">
 <div><h3>First: real voices</h3><p>Try adding, finishing, bluffing and interrupting with your own voice.</p></div>
-<div><h3>Then: three days with a friend</h3><p>That needs the app online over HTTPS, because phones only allow the microphone on secure pages.</p></div>
-<div><h3>Before going online</h3><p>Limit who can create rooms, since each call uses the owner's Gemini quota.</p></div>
+<div><h3>Then: three days with a friend</h3><p>That needs the app online over HTTPS, because phones only allow the microphone on secure pages. The setup is ready and was rehearsed in a clean Linux container; it is not live yet.</p></div>
+<div><h3>Before the three days</h3><p>Move the data to storage that survives restarts. The free host clears rooms and tasks whenever it sleeps, which is fine for a sample but not for real use.</p></div>
 <div><h3>Known shortcuts</h3><p>The browser reports the agent's verdict, so a technical friend could fake it. Times assume both friends share a time zone. Tasks can't be edited or deleted yet.</p></div>
 </div>
 </section>

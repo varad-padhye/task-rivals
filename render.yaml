@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: task-rivals
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # India time, because deadlines use the server's clock. The sign is reversed in this format.
+      - key: TZ
+        value: IST-5:30
+      # Render asks for this once; it is never stored in the repo.
+      - key: GEMINI_API_KEY
+        sync: false
